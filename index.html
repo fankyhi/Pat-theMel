@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Adapta el juego al tamaño de la pantalla del celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PatTheMel</title>
+  
+  <style>
+    /* ==========================================
+       ESTILOS (CSS): Cómo se ve todo en pantalla
+       ========================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none; /* Evita que se seleccione texto al tocar rápido */
+      -webkit-user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* Contenedor del juego con fondo */
+    .juego-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      
+      /* REEMPLAZA "fondo.png" por tu imagen de fondo */
+      background-image: url('fondo.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      
+      /* Fondo de respaldo por si no carga la imagen */
+      background-color: #ffeef8; 
+    }
+
+    /* Panel superior: Barra de afecto y porcentaje */
+    .panel-superior {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 20px;
+      z-index: 10;
+    }
+
+    /* Fila de corazones y porcentaje */
+    .afecto-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 0 10px;
+    }
+
+    /* Contenedor de corazones */
+    .corazones {
+      display: flex;
+      gap: 6px;
+    }
+
+    .corazon {
+      font-size: 28px;
+      color: #a0abae; /* Color apagado/vacío */
+      transition: transform 0.2s, color 0.3s;
+    }
+
+    /* Corazón cuando se llena */
+    .corazon.lleno {
+      color: #e100557e; /* Rosa/fucsia brillante */
+      border-radius: 100px;
+      background-color: rgba(255, 212, 236, 0.8509803921568627);
+      border: 2px solid #ff6ab2;
+    }
+
+    /* Efecto latido cuando cambia */
+    .latido {
+      animation: latir 0.3s ease-in-out;
+    }
+
+    @keyframes latir {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    /* Texto de porcentaje */
+    .porcentaje {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ff2e93;
+      background-color: rgba(255, 255, 255, 0.85);
+      padding: 4px 12px;
+      border-radius: 15px;
+      border: 2px solid #fe9dcc;
+      min-width: 75px;
+      text-align: center;
+    }
+
+    /* Barra de progreso contenedora */
+    .barra-afecto-fondo {
+      width: 100%;
+      height: 24px;
+      background-color: rgba(255, 255, 255, 0.6);
+      border: 3px solid #ff2e93;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    /* El relleno de la barra */
+    .barra-afecto-lleno {
+      width: 0%; /* Empieza en 0% */
+      height: 100%;
+      background: linear-gradient(90deg, #ffa9d4, #ff82dc);
+      border-radius: 12px;
+      transition: width 0.3s ease-out; /* Animación suave al llenarse */
+    }
+
+    /* Área central del personaje */
+    .contenedor-personaje {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      z-index: 5;
+    }
+
+    /* Imagen del personaje (el PNG) */
+    .personaje-png {
+      max-width: 75%;
+      max-height: 55vh;
+      object-fit: contain;
+      cursor: pointer;
+      transition: transform 0.1s ease-out;
+      -webkit-tap-highlight-color: transparent; /* Quita el cuadro azul al tocar en móvil */
+    }
+
+    /* Pequeña animación cuando se toca al personaje */
+    .personaje-png:active {
+      transform: scale(0.92);
+    }
+
+    /* Animación de salto cuando reacciona */
+    .reaccion-salto {
+      animation: saltar 0.4s ease;
+    }
+
+    @keyframes saltar {
+      0%, 100% { transform: scale(1) translateY(0); }
+      30% { transform: scale(1.08) translateY(-15px); }
+      50% { transform: scale(0.95) translateY(0); }
+    }
+
+    /* Botón de reinicio abajo */
+    .boton-reset {
+      margin-bottom: 25px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #999;
+      background-color: rgba(255, 255, 255, 0.7);
+      border: 1px dashed #ccc;
+      border-radius: 20px;
+      cursor: pointer;
+      z-index: 10;
+    }
+    .boton-reset:active {
+      background-color: rgba(255, 255, 255, 0.9);
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTENEDOR DEL JUEGO -->
+  <div class="juego-container">
+    
+    <!-- BARRA SUPERIOR -->
+    <div class="panel-superior">
+      <div class="afecto-info">
+        <!-- Los corazones vacíos inicialmente -->
+        <div class="corazones" id="corazones-contenedor">
+          <span class="corazon" id="corazon-1">♥</span>
+          <span class="corazon" id="corazon-2">♥</span>
+          <span class="corazon" id="corazon-3">♥</span>
+        </div>
+        <!-- Porcentaje (%) -->
+        <div class="porcentaje" id="texto-porcentaje">0%</div>
+      </div>
+      
+      <!-- Barra rosa -->
+      <div class="barra-afecto-fondo">
+        <div class="barra-afecto-lleno" id="barra-progreso"></div>
+      </div>
+    </div>
+
+    <!-- PERSONAJE INTERACTIVO -->
+    <div class="contenedor-personaje">
+      <!-- REEMPLAZA "personaje.png" por el nombre de tu archivo PNG -->
+      <img src="personaje.png" alt="Personaje" class="personaje-png" id="personaje">
+    </div>
+
+    <!-- BOTÓN RESET (Por si querés volver a empezar) -->
+    <button class="boton-reset" id="btn-reset">Reset!</button>
+
+  </div>
+
+  <!-- ==========================================
+       LÓGICA (JAVASCRIPT): Cómo reacciona
+       ========================================== -->
+  <script>
+    // 1. Guardamos en variables los elementos de la pantalla
+    const personaje = document.getElementById('personaje');
+    const barraProgreso = document.getElementById('barra-progreso');
+    const textoPorcentaje = document.getElementById('texto-porcentaje');
+    const btnReset = document.getElementById('btn-reset');
+    
+    const corazon1 = document.getElementById('corazon-1');
+    const corazon2 = document.getElementById('corazon-2');
+    const corazon3 = document.getElementById('corazon-3');
+
+    // 2. Estado inicial: el afecto empieza en 0
+    let afecto = 0;
+    const maxAfecto = 100;
+
+    // 3. Función que actualiza la pantalla según el afecto actual
+    function actualizarPantalla() {
+      // Ajusta el ancho de la barra
+      barraProgreso.style.width = afecto + '%';
+      
+      // Actualiza el texto del porcentaje
+      textoPorcentaje.textContent = afecto + '%';
+
+      // Lógica de los 3 corazones:
+      // Corazón 1: Se llena a partir del 1% al 33%
+      if (afecto >= 1) {
+        if (!corazon1.classList.contains('lleno')) {
+          corazon1.classList.add('lleno', 'latido');
+          setTimeout(() => corazon1.classList.remove('latido'), 300);
+        }
+      } else {
+        corazon1.classList.remove('lleno');
+      }
+
+      // Corazón 2: Se llena a partir del 34% al 66%
+      if (afecto >= 34) {
+        if (!corazon2.classList.contains('lleno')) {
+          corazon2.classList.add('lleno', 'latido');
+          setTimeout(() => corazon2.classList.remove('latido'), 300);
+        }
+      } else {
+        corazon2.classList.remove('lleno');
+      }
+
+      // Corazón 3: Se llena del 67% al 100%
+      if (afecto >= 67) {
+        if (!corazon3.classList.contains('lleno')) {
+          corazon3.classList.add('lleno', 'latido');
+          setTimeout(() => corazon3.classList.remove('latido'), 300);
+        }
+      } else {
+        corazon3.classList.remove('lleno');
+      }
+    }
+
+    // 4. Qué pasa al hacer click o tocar al personaje
+    personaje.addEventListener('click', () => {
+      // Si ya llegó al máximo, no sube más
+      if (afecto < maxAfecto) {
+        afecto += 2; // Sube de a 5% por toque (podés cambiar este número)
+        if (afecto > maxAfecto) afecto = maxAfecto;
+        
+        actualizarPantalla();
+      }
+
+      // Hace que el personaje salte un poquito
+      personaje.classList.add('reaccion-salto');
+      setTimeout(() => {
+        personaje.classList.remove('reaccion-salto');
+      }, 400);
+    });
+
+    // 5. Botón de reiniciar
+    btnReset.addEventListener('click', () => {
+      afecto = 0;
+      actualizarPantalla();
+    });
+
+    // Inicializar al cargar la página
+    actualizarPantalla();
+  </script>
+</body>
+</html>
